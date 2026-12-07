@@ -1,5 +1,6 @@
 package com.byteharvest.mdreader.ui.reader
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,11 +38,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.byteharvest.mdreader.core.math.MathRenderer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -229,6 +234,32 @@ private fun BlockView(b: MdBlock, ctx: RenderCtx, active: Boolean) {
                 }
             }
         }
+        is MdBlock.Math -> {
+            val colorInt = MaterialTheme.colorScheme.onSurface.toArgb()
+            val density = LocalDensity.current
+            val textSizePx = remember(ctx.baseSp, density) { with(density) { (ctx.baseSp * 1.3f).sp.toPx() } }
+            val bitmap = remember(b.latex, textSizePx, colorInt) {
+                MathRenderer.renderToBitmap(b.latex, textSizePx = textSizePx, colorInt = colorInt, isDisplay = true)
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = b.latex,
+                        modifier = Modifier.padding(4.dp),
+                    )
+                } else {
+                    Text(
+                        text = "$$ ${b.latex} $$",
+                        style = bodyStyle(ctx).copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
         is MdBlock.Table -> {
             val cols = maxOf(b.header.size, b.rows.maxOfOrNull { it.size } ?: 0)
             Column(Modifier.horizontalScroll(rememberScrollState()).border(1.dp, p.outline, RoundedCornerShape(6.dp))) {
@@ -295,6 +326,7 @@ private fun collectImages(list: List<Inline>, link: String?, out: MutableList<Pa
         is Inline.Strong -> collectImages(i.c, link, out)
         is Inline.Emph -> collectImages(i.c, link, out)
         is Inline.Strike -> collectImages(i.c, link, out)
+        is Inline.Math -> {}
         else -> {}
     }
 }
@@ -320,6 +352,13 @@ private fun AnnotatedString.Builder.appendInlines(list: List<Inline>, ctx: Rende
         is Inline.Strong -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { appendInlines(i.c, ctx, active, p) }
         is Inline.Emph -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInlines(i.c, ctx, active, p) }
         is Inline.Strike -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendInlines(i.c, ctx, active, p) }
+        is Inline.Math -> withStyle(
+            SpanStyle(
+                fontFamily = FontFamily.Serif,
+                fontStyle = FontStyle.Italic,
+                background = p.codeBg.copy(alpha = 0.5f),
+            )
+        ) { appendHighlighted(i.latex, ctx.query, active, p) }
         is Inline.Link -> withLink(
             LinkAnnotation.Clickable(
                 tag = i.dest,

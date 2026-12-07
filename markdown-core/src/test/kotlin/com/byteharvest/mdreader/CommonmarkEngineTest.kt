@@ -41,4 +41,24 @@ class CommonmarkEngineTest {
         val b = engine.parse("Hello **hello** `HELLO`\n").blocks.first()
         assertEquals(3, b.searchRuns().sumOf { countMatches(it, "hello") })
     }
+
+    @Test fun inlineMathParses() {
+        val doc = engine.parse("The formula is \$E = mc^2\$ in physics.\n")
+        val paragraph = doc.blocks.filterIsInstance<MdBlock.Paragraph>().single()
+        val mathInlines = paragraph.inlines.filterIsInstance<com.byteharvest.mdreader.core.markdown.Inline.Math>()
+        assertEquals(1, mathInlines.size)
+        assertEquals("E = mc^2", mathInlines.first().latex)
+    }
+
+    @Test fun blockMathParsesFromDollarSyntax() {
+        val doc = engine.parse("\$\$\\int_0^\\infty e^{-x} dx = 1\$\$\n")
+        val mathBlock = doc.blocks.filterIsInstance<MdBlock.Math>().single()
+        assertEquals("\\int_0^\\infty e^{-x} dx = 1", mathBlock.latex)
+    }
+
+    @Test fun blockMathParsesFromFencedCodeBlock() {
+        val doc = engine.parse("```math\n\\frac{a}{b}\n```\n")
+        val mathBlock = doc.blocks.filterIsInstance<MdBlock.Math>().single()
+        assertEquals("\\frac{a}{b}", mathBlock.latex)
+    }
 }

@@ -8,6 +8,7 @@ sealed interface Inline {
     data class Strike(val c: List<Inline>) : Inline
     data class Link(val dest: String, val c: List<Inline>) : Inline
     data class Img(val src: String, val alt: String) : Inline
+    data class Math(val latex: String) : Inline
     data object Break : Inline
     data object Soft : Inline
 }
@@ -18,6 +19,7 @@ sealed interface MdBlock {
     data class Heading(val level: Int, val inlines: List<Inline>, val anchor: String) : MdBlock
     data class Paragraph(val inlines: List<Inline>) : MdBlock
     data class Code(val lang: String?, val text: String) : MdBlock
+    data class Math(val latex: String) : MdBlock
     data class Quote(val children: List<MdBlock>) : MdBlock
     data class ListBlock(val ordered: Boolean, val start: Int, val items: List<Item>) : MdBlock
     data class Table(val header: List<List<Inline>>, val rows: List<List<List<Inline>>>) : MdBlock
@@ -42,6 +44,7 @@ fun Inline.plain(): String = when (this) {
     is Inline.Strike -> c.plain()
     is Inline.Link -> c.plain()
     is Inline.Img -> ""
+    is Inline.Math -> latex
     Inline.Break, Inline.Soft -> " "
 }
 
@@ -55,6 +58,7 @@ private fun Inline.runs(out: MutableList<String>) {
         is Inline.Emph -> c.runs(out)
         is Inline.Strike -> c.runs(out)
         is Inline.Link -> c.runs(out)
+        is Inline.Math -> out.add(latex)
         else -> {}
     }
 }
@@ -71,6 +75,7 @@ private fun collectRuns(b: MdBlock, out: MutableList<String>) {
         is MdBlock.Heading -> b.inlines.runs(out)
         is MdBlock.Paragraph -> b.inlines.runs(out)
         is MdBlock.Code -> out.add(b.text)
+        is MdBlock.Math -> out.add(b.latex)
         is MdBlock.Quote -> b.children.forEach { collectRuns(it, out) }
         is MdBlock.ListBlock -> b.items.forEach { item -> item.blocks.forEach { collectRuns(it, out) } }
         is MdBlock.Table -> (b.header + b.rows.flatten()).forEach { it.runs(out) }

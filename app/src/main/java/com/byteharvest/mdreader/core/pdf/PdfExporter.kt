@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.byteharvest.mdreader.core.math.MathRenderer
 import com.byteharvest.mdreader.core.markdown.Inline
 import com.byteharvest.mdreader.core.markdown.MarkdownDoc
 import com.byteharvest.mdreader.core.markdown.MdBlock
@@ -29,6 +30,7 @@ object PdfExporter {
             is Inline.Emph -> append(text(i.c))
             is Inline.Strike -> append(text(i.c))
             is Inline.Link -> append(text(i.c))
+            is Inline.Math -> append(i.latex)
             else -> append(i.plain())
         }
     }
@@ -77,6 +79,17 @@ object PdfExporter {
                     is MdBlock.Heading -> draw(text(b.inlines), floatArrayOf(22f, 19f, 16f, 14f, 13f, 12f)[(b.level - 1).coerceIn(0, 5)], true, false, indent, 8f)
                     is MdBlock.Paragraph -> draw(text(b.inlines), 11f, false, false, indent, 8f)
                     is MdBlock.Code -> draw(b.text, 9f, false, true, indent, 8f)
+                    is MdBlock.Math -> {
+                        val bitmap = MathRenderer.renderToBitmap(b.latex, textSizePx = 36f, colorInt = Color.BLACK, isDisplay = true)
+                        if (bitmap != null) {
+                            if (y + bitmap.height > H - M) newPage()
+                            val posX = (M + indent + (contentWidth - indent - bitmap.width) / 2f).coerceAtLeast((M + indent).toFloat())
+                            canvas.drawBitmap(bitmap, posX, y, null)
+                            y += bitmap.height + 8f
+                        } else {
+                            draw(b.latex, 10f, false, true, indent, 8f)
+                        }
+                    }
                     is MdBlock.Quote -> b.children.forEach { emit(it, indent + 14) }
                     is MdBlock.ListBlock -> b.items.forEachIndexed { idx, item ->
                         val prefix = when {

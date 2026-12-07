@@ -65,10 +65,25 @@ class CommonmarkEngine : MarkdownEngine {
                 val ins = inlines(node)
                 out.add(MdBlock.Heading(node.level, ins, anchors.next(ins.plain())))
             }
-            is Paragraph -> out.add(MdBlock.Paragraph(inlines(node)))
-            is FencedCodeBlock -> out.add(
-                MdBlock.Code(node.info?.trim()?.split(' ')?.firstOrNull()?.ifEmpty { null }, node.literal.trimEnd('\n'))
-            )
+            is Paragraph -> {
+                val raw = getParagraphLiteral(node).trim()
+                if (raw.startsWith("$$") && raw.endsWith("$$") && raw.length >= 4) {
+                    val latex = raw.substring(2, raw.length - 2).trim()
+                    out.add(MdBlock.Math(latex))
+                } else {
+                    out.add(MdBlock.Paragraph(inlines(node)))
+                }
+            }
+            is FencedCodeBlock -> {
+                val lang = node.info?.trim()?.split(' ')?.firstOrNull()?.lowercase()
+                if (lang == "math" || lang == "latex") {
+                    out.add(MdBlock.Math(node.literal.trimEnd('\n')))
+                } else {
+                    out.add(
+                        MdBlock.Code(node.info?.trim()?.split(' ')?.firstOrNull()?.ifEmpty { null }, node.literal.trimEnd('\n'))
+                    )
+                }
+            }
             is IndentedCodeBlock -> out.add(MdBlock.Code(null, node.literal.trimEnd('\n')))
             is BlockQuote -> out.add(MdBlock.Quote(children(node, anchors)))
             is BulletList -> out.add(MdBlock.ListBlock(false, 1, items(node, anchors)))
@@ -135,9 +150,41 @@ class CommonmarkEngine : MarkdownEngine {
         return out
     }
 
+    private val mathInlineRegex = Regex("""(?<!\\)\$([^$\n]+?)(?<!\\)\$""")
+
+    private fun processTextWithMath(literal: String, out: MutableList<Inline>) {
+        var cursor = 0
+        for (m in mathInlineRegex.findAll(literal)) {
+            if (m.range.first > cursor) {
+                val textBefore = literal.substring(cursor, m.range.first).replace("\\$", "$")
+                if (textBefore.isNotEmpty()) out.add(Inline.Text(textBefore))
+            }
+            val latex = m.groupValues[1].replace("\\$", "$")
+            out.add(Inline.Math(latex))
+            cursor = m.range.last + 1
+        }
+        if (cursor < literal.length) {
+            val textAfter = literal.substring(cursor).replace("\\$", "$")
+            if (textAfter.isNotEmpty()) out.add(Inline.Text(textAfter))
+        }
+    }
+
+    private fun getParagraphLiteral(node: Paragraph): String {
+        val sb = StringBuilder()
+        var c = node.firstChild
+        while (c != null) {
+            when (c) {
+                is Text -> sb.append(c.literal)
+                is SoftLineBreak, is HardLineBreak -> sb.append('\n')
+            }
+            c = c.next
+        }
+        return sb.toString()
+    }
+
     private fun inline(n: Node, out: MutableList<Inline>) {
         when (n) {
-            is Text -> out.add(Inline.Text(n.literal))
+            is Text -> processTextWithMath(n.literal, out)
             is Code -> out.add(Inline.Code(n.literal))
             is StrongEmphasis -> out.add(Inline.Strong(inlines(n)))
             is Emphasis -> out.add(Inline.Emph(inlines(n)))

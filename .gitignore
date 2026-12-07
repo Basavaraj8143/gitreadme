@@ -2,8 +2,8 @@
 .gradle/
 /local.properties
 /.idea/
-/build/
-/app/build/
+build/
+**/build/
 .DS_Store
 *.jks
 *.keystore
