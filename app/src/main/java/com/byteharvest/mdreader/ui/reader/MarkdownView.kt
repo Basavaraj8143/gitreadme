@@ -203,7 +203,7 @@ private fun BlockView(b: MdBlock, ctx: RenderCtx, active: Boolean) {
                         }
                     }
                     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                        val text = remember(b, ctx.query, active) { buildAnnotatedString { appendCode(b.text, ctx.query, active, p) } }
+                        val text = remember(b, ctx.query, active, p) { buildAnnotatedString { appendCode(b.text, ctx.query, active, p) } }
                         Text(
                             text,
                             fontFamily = FontFamily.Monospace,
@@ -315,7 +315,7 @@ private fun AnnotatedString.Builder.appendCode(source: String, query: String, ac
 @Composable
 private fun InlineText(inlines: List<Inline>, ctx: RenderCtx, active: Boolean, style: TextStyle, modifier: Modifier = Modifier, bold: Boolean = false) {
     val p = palette()
-    val text = remember(inlines, ctx, active, p.link) { buildAnnotatedString { appendInlines(inlines, ctx, active, p) } }
+    val text = remember(inlines, ctx, active, p) { buildAnnotatedString { appendInlines(inlines, ctx, active, p) } }
     Text(text, style = if (bold) style.copy(fontWeight = FontWeight.Bold) else style, modifier = modifier)
 }
 

@@ -33,18 +33,30 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Toc
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -307,6 +319,7 @@ private fun ReaderContent(vm: ReaderViewModel, onBack: () -> Unit, onOpenDoc: (S
     val state by vm.state.collectAsStateWithLifecycle()
     val search by vm.search.collectAsStateWithLifecycle()
     val fontSp by vm.fontSp.collectAsStateWithLifecycle()
+    val appTheme by vm.appTheme.collectAsStateWithLifecycle()
     val readerFontMode by vm.readerFontMode.collectAsStateWithLifecycle()
     val renderedTextSelectionEnabled by vm.renderedTextSelectionEnabled.collectAsStateWithLifecycle()
     val bookmarked by vm.bookmarked.collectAsStateWithLifecycle()
@@ -433,12 +446,46 @@ private fun ReaderContent(vm: ReaderViewModel, onBack: () -> Unit, onOpenDoc: (S
                         IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "More options") }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text(if (showRawMarkdown) "View rendered Markdown" else "View raw Markdown") },
+                                text = { Text(if (showRawMarkdown) "View Rendered" else "View Raw Source") },
+                                leadingIcon = {
+                                    Icon(
+                                        if (showRawMarkdown) Icons.Filled.Visibility else Icons.Filled.Code,
+                                        contentDescription = null,
+                                    )
+                                },
                                 enabled = doc != null,
                                 onClick = { menu = false; showRawMarkdown = !showRawMarkdown },
                             )
+                            val themeLabel = if (appTheme == ThemeMode.DARK) "Dark" else "Light"
                             DropdownMenuItem(
-                                text = { Text("Copy document") },
+                                text = { Text("Theme: $themeLabel") },
+                                leadingIcon = {
+                                    Icon(
+                                        if (appTheme == ThemeMode.DARK) Icons.Filled.DarkMode else Icons.Filled.LightMode,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    val nextMode = if (appTheme == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+                                    vm.setTheme(nextMode)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Increase Font Size") },
+                                leadingIcon = { Icon(Icons.Filled.ZoomIn, contentDescription = null) },
+                                onClick = { vm.changeFont(+2f) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Decrease Font Size") },
+                                leadingIcon = { Icon(Icons.Filled.ZoomOut, contentDescription = null) },
+                                onClick = { vm.changeFont(-2f) },
+                            )
+
+                            HorizontalDivider()
+
+                            DropdownMenuItem(
+                                text = { Text("Copy Raw Text") },
+                                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
                                 enabled = state.rawMarkdown != null,
                                 onClick = {
                                     menu = false
@@ -448,35 +495,40 @@ private fun ReaderContent(vm: ReaderViewModel, onBack: () -> Unit, onOpenDoc: (S
                                     }
                                 },
                             )
-                            DropdownMenuItem(text = { Text("Larger text") }, onClick = { vm.changeFont(+2f) })
-                            DropdownMenuItem(text = { Text("Smaller text") }, onClick = { vm.changeFont(-2f) })
-                            if (vm.repoId != LOCAL_REPOSITORY_ID) {
-                                DropdownMenuItem(
-                                    text = { Text("Refresh") },
-                                    onClick = { menu = false; vm.load(true) },
-                                )
-                            }
-                            DropdownMenuItem(text = { Text("Save as PDF") }, enabled = doc != null, onClick = {
-                                menu = false
-                                saveLauncher.launch(vm.title.substringBeforeLast('.') + ".pdf")
-                            })
-                            DropdownMenuItem(text = { Text("Share PDF") }, enabled = doc != null, onClick = {
-                                menu = false
-                                scope.launch {
-                                    val f = vm.exportToCache()
-                                    if (f == null) { toast(context, "PDF export failed."); return@launch }
-                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
-                                    val send = Intent(Intent.ACTION_SEND).apply {
-                                        type = "application/pdf"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            DropdownMenuItem(
+                                text = { Text("Export to PDF") },
+                                leadingIcon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
+                                enabled = doc != null,
+                                onClick = {
+                                    menu = false
+                                    saveLauncher.launch(vm.title.substringBeforeLast('.') + ".pdf")
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share as PDF") },
+                                leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                                enabled = doc != null,
+                                onClick = {
+                                    menu = false
+                                    scope.launch {
+                                        val f = vm.exportToCache()
+                                        if (f == null) { toast(context, "PDF export failed."); return@launch }
+                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
+                                        val send = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/pdf"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(send, "Share PDF"))
                                     }
-                                    context.startActivity(Intent.createChooser(send, "Share PDF"))
-                                }
-                            })
+                                },
+                            )
+
                             if (vm.repoId != LOCAL_REPOSITORY_ID) {
+                                HorizontalDivider()
                                 DropdownMenuItem(
-                                    text = { Text("Open on GitHub") },
+                                    text = { Text("View on GitHub") },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                                     onClick = { menu = false; openUrl(context, vm.githubUrl(vm.path)) },
                                 )
                             }

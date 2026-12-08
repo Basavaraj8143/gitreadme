@@ -157,6 +157,10 @@ class ReaderViewModel(handle: SavedStateHandle, private val c: AppContainer) : V
         viewModelScope.launch { c.settings.setFontSize(fontSp.value + delta) }
     }
 
+    fun setTheme(mode: ThemeMode) {
+        viewModelScope.launch { c.settings.setTheme(mode) }
+    }
+
     suspend fun readingPosition() = c.settings.readerPosition(repoId, path)
 
     fun saveReadingPosition(index: Int, offset: Int) {
