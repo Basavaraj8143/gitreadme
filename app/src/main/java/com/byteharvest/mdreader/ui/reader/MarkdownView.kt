@@ -73,7 +73,7 @@ import com.byteharvest.mdreader.core.markdown.MdBlock
 import com.byteharvest.mdreader.core.markdown.plain
 import com.byteharvest.mdreader.data.local.ReaderFontMode
 
-class ImageSpec(val url: String, val headers: Map<String, String>, val cache: Boolean)
+data class ImageSpec(val url: String, val headers: Map<String, String>, val cache: Boolean)
 
 class RenderCtx(
     val baseSp: Float,
@@ -84,7 +84,7 @@ class RenderCtx(
     val image: (String) -> ImageSpec?,
 )
 
-private class Palette(
+private data class Palette(
     val link: Color,
     val codeBg: Color,
     val hl: Color,
