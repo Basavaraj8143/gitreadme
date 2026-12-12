@@ -159,7 +159,7 @@ class AppRepository(
         val tree = try {
             call { api.getTree(repo.owner, repo.name, repo.branch) }
         } catch (e: GitHubException) {
-            dao.setSync(id, now, "FAILED") // cache untouched
+            dao.setSyncState(id, "FAILED") // cache untouched, keep existing lastSyncAt
             return SyncReport(error = e.message)
         }
         val entries = mdEntries(id, tree)

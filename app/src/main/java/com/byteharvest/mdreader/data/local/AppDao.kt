@@ -43,6 +43,9 @@ interface AppDao {
     @Query("UPDATE repositories SET lastSyncAt = :t, syncState = :s WHERE id = :id")
     suspend fun setSync(id: String, t: Long, s: String)
 
+    @Query("UPDATE repositories SET syncState = :s WHERE id = :id")
+    suspend fun setSyncState(id: String, s: String)
+
     @Query("SELECT path FROM tree_entries WHERE repoId = :id") fun treePaths(id: String): Flow<List<String>>
 
     @Query("SELECT * FROM tree_entries WHERE repoId = :id") suspend fun treeEntries(id: String): List<TreeEntryEntity>
