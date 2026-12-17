@@ -43,8 +43,32 @@ class CommonmarkEngine : MarkdownEngine {
         )
         .build()
 
+    /** CommonMark treats \\[ and \\] as escaped punctuation, so preserve display-math delimiters before parsing. */
+    private fun normalizeDisplayMathDelimiters(source: String): String {
+        var fenceMarker: String? = null
+        return source.split('\n').map { line ->
+            val trimmed = line.dropWhile { it == ' ' }.takeIf { line.takeWhile { c -> c == ' ' }.length <= 3 }.orEmpty()
+            val marker = Regex("^(`{3,}|~{3,})").find(trimmed)?.groupValues?.get(1)
+            val activeFence = fenceMarker
+            when {
+                activeFence != null -> {
+                    val closing = trimmed.startsWith(activeFence.first()) &&
+                        trimmed.takeWhile { it == activeFence.first() }.length >= activeFence.length &&
+                        trimmed.dropWhile { it == activeFence.first() }.all { it == ' ' || it == '\t' }
+                    if (closing) fenceMarker = null
+                    line
+                }
+                marker != null -> {
+                    fenceMarker = marker
+                    line
+                }
+                else -> line.replace("\\[", "$$").replace("\\]", "$$")
+            }
+        }.joinToString("\n")
+    }
+
     override fun parse(source: String): MarkdownDoc {
-        val root = parser.parse(source)
+        val root = parser.parse(normalizeDisplayMathDelimiters(source))
         val anchors = AnchorGen()
         val blocks = ArrayList<MdBlock>()
         var n: Node? = root.firstChild

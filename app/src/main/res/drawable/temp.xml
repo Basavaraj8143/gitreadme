@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Deep ink tile -->
+    <path
+        android:fillColor="#111827"
+        android:pathData="M112,0h288a112,112 0,0 1,112 112v288a112,112 0,0 1,-112 112h-288a112,112 0,0 1,-112 -112v-288a112,112 0,0 1,112 -112z" />
+
+    <!-- Clean Markdown page -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M145,70h172l65,65v307H145a28,28 0,0 1,-28 -28V98a28,28 0,0 1,28 -28z" />
+    <path
+        android:fillColor="#DCE4EE"
+        android:pathData="M317,70v49a16,16 0,0 0,16 16h49z" />
+
+    <!-- Markdown heading mark -->
+    <path
+        android:fillColor="#111827"
+        android:pathData="M164,169h12v62h-12zM204,169h12v62h-12zM151,187h78v11h-78zM151,210h78v11h-78z" />
+
+    <!-- Short document lines -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M151,258h185a8,8 0,0 1,0 16H151a8,8 0,0 1,0 -16zM151,290h142a8,8 0,0 1,0 16H151a8,8 0,0 1,0 -16z" />
+
+    <!-- Git branch: repository workflow cue -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M230,361h12v38h-12zM236,355c27,0 43,-11 43,-35h12c0,32 -21,47 -55,47z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M236,340a16,16 0,1 1,0 32a16,16 0,0 1,0 -32zM285,304a16,16 0,1 1,0 32a16,16 0,0 1,0 -32zM236,385a16,16 0,1 1,0 32a16,16 0,0 1,0 -32z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M236,349a7,7 0,1 1,0 14a7,7 0,0 1,0 -14zM285,313a7,7 0,1 1,0 14a7,7 0,0 1,0 -14zM236,394a7,7 0,1 1,0 14a7,7 0,0 1,0 -14z" />
+</vector>
